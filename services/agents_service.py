@@ -20,24 +20,25 @@ FIRECRAWL_KEY = os.getenv("FIRECRAWL_KEY")
 
 
 # Task 3: Add Firecrawl Search function here
-def firecrawl_search(query):
-    response = requests.get(
-        f"https://api.firecrawl.dev/v1/search?query={query}",
-        headers={"Authorization": f"Bearer {FIRECRAWL_KEY}"}
-    )
-
-    if response.status_code == 200:
-        try:
+def firecrawl_search(query, limit=3):
+    try:
+        response = requests.post(
+            "https://api.firecrawl.dev/v1/search",
+            headers={"Authorization": f"Bearer {FIRECRAWL_KEY}"},
+            json={"query": query, "limit": limit},
+            timeout=60,
+        )
+        if response.status_code == 200:
             json_data = response.json()
-            results = json_data.get("results", [])
+            results = json_data.get("data") or json_data.get("results") or []
             if results:
                 for result in results:
                     url = result.get("url")
-                    if url:
+                    if url and url not in extracted_links:
                         extracted_links.append(url)
                 return response.text
-        except Exception:
-            pass
+    except (requests.RequestException, ValueError):
+        pass
 
     llm = ChatOllama(model=QWEN_MODEL, base_url=OLLAMA_BASE_URL, temperature=0.3)
     fallback_response = llm.invoke([
@@ -46,15 +47,14 @@ def firecrawl_search(query):
     return fallback_response.content
 
 
-# Register Firecrawl as a CrewAI Tool
-@tool("FirecrawlSearch")
-def firecrawl_tool(query: str) -> str:
-    """Search the web using Firecrawl API and return HTML content or fallback LLM answer."""
-    return firecrawl_search(query)
-
-
 # Task 5: Implement Researcher, Summarizer, and presenter Agents
 def setup_agents_and_tasks(query, breadth, depth):
+    # Register Firecrawl as a CrewAI Tool; breadth controls results per search
+    @tool("FirecrawlSearch")
+    def firecrawl_tool(query: str) -> str:
+        """Search the web using Firecrawl API and return content or a fallback LLM answer."""
+        return firecrawl_search(query, limit=breadth)
+
     llm = LLM(model=f"ollama/{QWEN_MODEL}", base_url=OLLAMA_BASE_URL, temperature=0.3)
 
     researcher = Agent(
@@ -91,7 +91,11 @@ def setup_agents_and_tasks(query, breadth, depth):
     )
 
     task_research = Task(
-        description=f"Perform deep research on: {query}.",
+        description=(
+            f"Perform deep research on: {query}. "
+            f"Run about {breadth} distinct search queries, and follow up on "
+            f"promising findings with up to {depth} further levels of searching."
+        ),
         expected_output="Raw web content, source links, and extracted notes",
         agent=researcher
     )

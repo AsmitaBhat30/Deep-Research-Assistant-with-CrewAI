@@ -1,12 +1,11 @@
-from services.agents_service import setup_agents_and_tasks
+from services.agents_service import setup_agents_and_tasks, extracted_links
 from models.pdf_generator import create_pdf
 from utils.markdown_cleaner import clean_markdown
 import base64
 
-extracted_links = []
-
-# deep_research function
+# Deep Rresearch Function
 def run_deep_research(query, breadth, depth):
+    extracted_links.clear()
     crew, researcher_tool, firecrawl_tool = setup_agents_and_tasks(query, breadth, depth)
     result = crew.kickoff()
     raw_output = result.output if hasattr(result, 'output') else str(result)
