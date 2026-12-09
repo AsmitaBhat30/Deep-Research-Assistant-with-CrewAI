@@ -14,7 +14,7 @@ To reproduce it:
 ```bash
 ollama pull qwen2.5:7b            # local open-weight model
 echo "FIRECRAWL_KEY=your_key" > .env   # optional; falls back to the local LLM if missing/invalid
-pip install crewai langchain-ollama streamlit reportlab python-dotenv requests   # Python 3.10-3.13
+pip install crewai langchain-ollama streamlit reportlab python-dotenv requests   # Python 3.12
 python demo/run_demo.py           # headless run
 streamlit run main.py             # or use the UI with the same query
 ```
