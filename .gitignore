@@ -1,0 +1,6 @@
+.env
+.crewai/
+__pycache__/
+*.pyc
+.venv/
+venv/
